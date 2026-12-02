@@ -2311,10 +2311,13 @@
                 return parseFloat(v.toString().replace(/,/g, '')) || 0;
             };
 
-            // Department rows (rows 1-15 = indices 1-15 in pdata)
+            // Sections are located by label because rows get added to the sheet over time
+            const deptEnd = pdata.findIndex((r, i) => i > 0 && !(r?.[2] || '').trim());
+            const divStart = pdata.findIndex(r => (r?.[2] || '').trim() === 'TOTAL OFFICE');
+            const prodStart = pdata.findIndex(r => (r?.[0] || '').trim() === 'FROM INC');
+
             const deptRows = {};
-            for (let i = 1; i <= 15; i++) {
-                if (i >= pdata.length) break;
+            for (let i = 1; i < (deptEnd === -1 ? pdata.length : deptEnd); i++) {
                 const row = pdata[i];
                 if (!row || row.length < 3) continue;
                 const div = (row[1] || '').trim();
@@ -2328,20 +2331,18 @@
             }
             processedData.payroll.departments = deptRows;
 
-            // Division totals (rows 17-20 = indices 17-20)
             const divNames = ['OFFICE', 'PRODUCTION', 'OP SUPPORT', 'CONSULTANTS'];
             divNames.forEach((name, di) => {
-                const rowIdx = 17 + di;
-                if (rowIdx >= pdata.length) return;
+                const rowIdx = divStart + di;
+                if (divStart === -1 || rowIdx >= pdata.length) return;
                 const row = pdata[rowIdx];
                 processedData.payroll.divisions[name] = monthKeys.map((mk, idx) => pn(row?.[idx + 3]));
             });
 
-            // Production efficiency (rows 22-27 = indices 22-27)
             const prodKeys = ['pastryPayroll', 'pastryStaff', 'srlvRevenue', 'bakeryPayroll', 'bakeryStaff', 'otherRevenue'];
             prodKeys.forEach((key, ki) => {
-                const rowIdx = 22 + ki;
-                if (rowIdx >= pdata.length) return;
+                const rowIdx = prodStart + ki;
+                if (prodStart === -1 || rowIdx >= pdata.length) return;
                 const row = pdata[rowIdx];
                 processedData.payroll.production[key] = monthKeys.map((mk, idx) => pn(row?.[idx + 3]));
             });
